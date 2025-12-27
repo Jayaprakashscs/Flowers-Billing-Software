@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BillManager - Flower Collect App</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌸</text></svg>">
+
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1', // Indigo 500
+                        secondary: '#9333ea', // Purple 600
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- PDF Generation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body
+    class="text-gray-800 h-screen flex flex-col overflow-hidden dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200">
+
+    <!-- Auth Container -->
+    <div id="auth-container"
+        class="hidden absolute inset-0 z-50 bg-gray-50 dark:bg-gray-900 transition-colors duration-200 flex flex-col px-4 sm:px-6 lg:px-8 items-center justify-center">
+    </div>
+
+    <!-- App Container -->
+    <div id="app-container" class="hidden flex flex-col h-full w-full transition-opacity duration-300">
+
+        <!-- Header -->
+        <header
+            class="bg-white shadow-sm z-10 dark:bg-gray-800 dark:border-b dark:border-gray-700 transition-colors duration-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="receipt" class="text-primary h-8 w-8"></i>
+                        <h1
+                            class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                            BillManager
+                        </h1>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <button onclick="toggleTheme()"
+                            class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                            title="Toggle Theme">
+                            <i data-lucide="moon" class="h-5 w-5 text-gray-600 dark:hidden"></i>
+                            <i data-lucide="sun" class="h-5 w-5 text-yellow-400 hidden dark:block"></i>
+                        </button>
+                        <button id="reset-data-btn" class="text-xs text-red-500 hover:text-red-700 underline">Reset
+                            Data</button>
+                        <button onclick="logout()"
+                            class="ml-4 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <div class="flex flex-1 overflow-hidden">
+
+            <!-- Sidebar (Desktop) / Bottom Nav (Mobile) -->
+            <nav
+                class="hidden md:flex flex-col w-64 bg-white border-r border-gray-200 pt-5 pb-4 dark:bg-gray-800 dark:border-gray-700 transition-colors duration-200">
+                <div class="flex-1 px-2 space-y-1">
+                    <button onclick="switchTab('dashboard')"
+                        class="nav-item w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+                        data-tab="dashboard">
+                        <i data-lucide="bar-chart-2"
+                            class="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500 dark:text-gray-400 dark:group-hover:text-gray-300"></i>
+                        Dashboard
+                    </button>
+                    <button onclick="switchTab('entries')"
+                        class="nav-item w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+                        data-tab="entries">
+                        <i data-lucide="pen-tool"
+                            class="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500 dark:text-gray-400 dark:group-hover:text-gray-300"></i>
+                        Daily Entries
+                    </button>
+                    <button onclick="switchTab('members')"
+                        class="nav-item w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+                        data-tab="members">
+                        <i data-lucide="users"
+                            class="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500 dark:text-gray-400 dark:group-hover:text-gray-300"></i>
+                        Members
+                    </button>
+                    <button onclick="switchTab('settings')"
+                        class="nav-item w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+                        data-tab="settings">
+                        <i data-lucide="settings"
+                            class="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500 dark:text-gray-400 dark:group-hover:text-gray-300"></i>
+                        Settings & Rates
+                    </button>
+                    <button onclick="switchTab('bills')"
+                        class="nav-item w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+                        data-tab="bills">
+                        <i data-lucide="file-text"
+                            class="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500 dark:text-gray-400 dark:group-hover:text-gray-300"></i>
+                        Generate Bills
+                    </button>
+                    <button onclick="switchTab('profile')"
+                        class="nav-item w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+                        data-tab="profile">
+                        <i data-lucide="user-circle"
+                            class="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500 dark:text-gray-400 dark:group-hover:text-gray-300"></i>
+                        Profile
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Mobile Bottom Nav -->
+            <div
+                class="md:hidden fixed bottom-0 w-full bg-white border-t border-gray-200 flex justify-around py-3 z-50 dark:bg-gray-800 dark:border-gray-700 transition-colors duration-200">
+                <button onclick="switchTab('dashboard')"
+                    class="nav-item-mobile flex flex-col items-center text-gray-500 dark:text-gray-400"
+                    data-tab="dashboard">
+                    <i data-lucide="bar-chart-2" class="h-6 w-6"></i>
+                    <span class="text-xs mt-1">Dash</span>
+                </button>
+                <button onclick="switchTab('entries')"
+                    class="nav-item-mobile flex flex-col items-center text-gray-500 dark:text-gray-400"
+                    data-tab="entries">
+                    <i data-lucide="pen-tool" class="h-6 w-6"></i>
+                    <span class="text-xs mt-1">Entries</span>
+                </button>
+                <button onclick="switchTab('members')"
+                    class="nav-item-mobile flex flex-col items-center text-gray-500 dark:text-gray-400"
+                    data-tab="members">
+                    <i data-lucide="users" class="h-6 w-6"></i>
+                    <span class="text-xs mt-1">Members</span>
+                </button>
+                <button onclick="switchTab('settings')"
+                    class="nav-item-mobile flex flex-col items-center text-gray-500 dark:text-gray-400"
+                    data-tab="settings">
+                    <i data-lucide="settings" class="h-6 w-6"></i>
+                    <span class="text-xs mt-1">Rates</span>
+                </button>
+                <button onclick="switchTab('bills')"
+                    class="nav-item-mobile flex flex-col items-center text-gray-500 dark:text-gray-400"
+                    data-tab="bills">
+                    <i data-lucide="file-text" class="h-6 w-6"></i>
+                    <span class="text-xs mt-1">Bills</span>
+                </button>
+                <button onclick="switchTab('profile')"
+                    class="nav-item-mobile flex flex-col items-center text-gray-500 dark:text-gray-400"
+                    data-tab="profile">
+                    <i data-lucide="user-circle" class="h-6 w-6"></i>
+                    <span class="text-xs mt-1">Profile</span>
+                </button>
+            </div>
+
+            <!-- Content Area -->
+            <main
+                class="flex-1 overflow-y-auto bg-gray-50 p-4 pb-24 md:pb-4 dark:bg-gray-900 transition-colors duration-200"
+                id="main-content">
+                <!-- Dynamic Content Injected Here -->
+            </main>
+        </div>
+
+        <!-- Hidden Printable Area (Off-screen but rendered for html2canvas) -->
+        <div id="printable-area" style="position: absolute; left: -9999px; top: 0;" class="bg-white p-8 text-black">
+        </div>
+
+        <!-- Modal Container -->
+        <div id="modal-overlay"
+            class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center opacity-0 transition-opacity duration-300"
+            onclick="closeModal(event)">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4 transform scale-95 transition-transform duration-300"
+                onclick="event.stopPropagation()">
+                <!-- Modal Header -->
+                <div class="flex justify-between items-center p-4 border-b border-gray-200 dark:border-gray-700">
+                    <h3 id="modal-title" class="text-lg font-semibold text-gray-900 dark:text-white">Edit Member</h3>
+                    <button onclick="closeModal()"
+                        class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                        <i data-lucide="x" class="h-5 w-5"></i>
+                    </button>
+                </div>
+                <!-- Modal Body -->
+                <div id="modal-body" class="p-4 space-y-4">
+                    <!-- Content injected via JS -->
+                </div>
+                <!-- Modal Footer -->
+                <div class="flex justify-end gap-2 p-4 border-t border-gray-200 dark:border-gray-700">
+                    <button onclick="closeModal()"
+                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors">Cancel</button>
+                    <button id="modal-save-btn"
+                        class="px-4 py-2 bg-primary text-white rounded-md hover:bg-indigo-700 transition-colors">Save</button>
+                </div>
+            </div>
+        </div>
+
+    </div> <!-- End App Container -->
+
+    <!-- Application Logic -->
+    <script src="script.js"></script>
+</body>
+
+</html>
